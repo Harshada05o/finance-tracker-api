@@ -2,7 +2,6 @@
 
 A full-stack personal finance app. Users sign up, log in, manage their own income and expense categories, record transactions, and see a dashboard with summary cards and charts. A Python analytics endpoint generates a downloadable spending report.
 
-
 ## Features
 
 - Sign up and log in with bcrypt-hashed passwords and JWT authentication
