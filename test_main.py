@@ -1,5 +1,15 @@
 import os
-os.environ["DATABASE_URL"] = "postgresql://postgres:mypassword123@localhost:5432/finance_tracker_test"
+from dotenv import load_dotenv
+
+load_dotenv()
+
+TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL")
+if not TEST_DATABASE_URL:
+    raise RuntimeError("TEST_DATABASE_URL is not set in .env")
+if not TEST_DATABASE_URL.endswith("_test"):
+    raise RuntimeError("TEST_DATABASE_URL must point to a database whose name ends with _test")
+
+os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 
 import pytest
 from fastapi.testclient import TestClient
