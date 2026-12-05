@@ -261,7 +261,7 @@ function toggleTheme() {
   applyTheme(current === "dark" ? "light" : "dark");
 }
 applyTheme(localStorage.getItem("theme") || "light");
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "";
 const token = localStorage.getItem("access_token");
 
 if (!token) {

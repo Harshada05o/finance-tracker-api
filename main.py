@@ -15,20 +15,14 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import io
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse , FileResponse, RedirectResponse
+from pathlib import Path
 
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Personal Finance Tracker")
-from fastapi.middleware.cors import CORSMiddleware
+BASE_DIR = Path(__file__).resolve().parent
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 
 def get_db():
@@ -55,7 +49,22 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
 
 @app.get("/")
 def root():
+    return RedirectResponse(url="/login.html")
+
+
+@app.get("/health")
+def health():
     return {"message": "Finance Tracker API is running"}
+
+
+@app.get("/login.html", include_in_schema=False)
+def login_page():
+    return FileResponse(BASE_DIR / "login.html")
+
+
+@app.get("/dashboard.html", include_in_schema=False)
+def dashboard_page():
+    return FileResponse(BASE_DIR / "dashboard.html")
 
 
 @app.post("/signup", response_model=schemas.UserOut)
