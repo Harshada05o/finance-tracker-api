@@ -277,6 +277,16 @@ function logout() {
   window.location.href = "login.html";
 }
 
+const originalFetch = window.fetch;
+window.fetch = async function (...args) {
+  const res = await originalFetch(...args);
+  if (res.status === 401) {
+    logout();
+    return new Promise(() => {});
+  }
+  return res;
+};
+
 function formatMoney(n) {
   return "₹" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 0 });
 }
