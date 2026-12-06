@@ -178,3 +178,26 @@ def test_cannot_update_transaction_to_another_users_category():
         "category_id": cat_a
     }, headers=headers_b)
     assert res.status_code == 400
+
+def test_invalid_category_type_rejected():
+    headers = get_auth_headers("val_user1")
+    res = client.post("/categories", json={
+        "name": "Bad", "type": "gift"
+    }, headers=headers)
+    assert res.status_code == 422
+
+
+def test_non_positive_amount_rejected():
+    headers = get_auth_headers("val_user2")
+    cat_id = client.post("/categories", json={
+        "name": "Food", "type": "expense"
+    }, headers=headers).json()["id"]
+
+    for bad_amount in (0, -50):
+        res = client.post("/transactions", json={
+            "amount": bad_amount,
+            "note": "x",
+            "date": "2026-01-01",
+            "category_id": cat_id
+        }, headers=headers)
+        assert res.status_code == 422   

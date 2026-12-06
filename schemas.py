@@ -1,7 +1,7 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Optional
+from typing import Optional, Literal
 
 
 # ---- Category schemas ----
@@ -10,7 +10,8 @@ class CategoryBase(BaseModel):
     type: str  # "income" or "expense"
 
 class CategoryCreate(CategoryBase):
-    pass
+    name: str = Field(min_length=1, max_length=50)
+    type: Literal["income", "expense"]
 
 class CategoryOut(CategoryBase):
     id: int
@@ -27,7 +28,7 @@ class TransactionBase(BaseModel):
     category_id: int
 
 class TransactionCreate(TransactionBase):
-    pass
+    amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
 
 class TransactionOut(TransactionBase):
     id: int
