@@ -227,3 +227,115 @@ def test_insights_requires_expenses():
     headers = get_auth_headers("insight_empty")
     res = client.get("/analytics/insights", headers=headers)
     assert res.status_code == 404
+
+def make_category_and_transaction(headers, amount=100):
+    cat_id = client.post("/categories", json={
+        "name": "Food", "type": "expense"
+    }, headers=headers).json()["id"]
+    tx = client.post("/transactions", json={
+        "amount": amount,
+        "note": "lunch",
+        "date": "2026-01-01",
+        "category_id": cat_id
+    }, headers=headers).json()
+    return cat_id, tx["id"]
+
+
+def test_update_transaction():
+    headers = get_auth_headers("upd_user")
+    cat_id, tx_id = make_category_and_transaction(headers)
+
+    res = client.put(f"/transactions/{tx_id}", json={
+        "amount": 250,
+        "note": "dinner",
+        "date": "2026-01-02",
+        "category_id": cat_id
+    }, headers=headers)
+    assert res.status_code == 200
+    assert res.json()["amount"] == "250.00"
+    assert res.json()["note"] == "dinner"
+
+
+def test_delete_transaction():
+    headers = get_auth_headers("del_user")
+    cat_id, tx_id = make_category_and_transaction(headers)
+
+    res = client.delete(f"/transactions/{tx_id}", headers=headers)
+    assert res.status_code == 200
+    assert client.get("/transactions", headers=headers).json() == []
+
+
+def test_cannot_delete_another_users_transaction():
+    headers_a = get_auth_headers("tx_owner")
+    headers_b = get_auth_headers("tx_intruder")
+    cat_id, tx_id = make_category_and_transaction(headers_a)
+
+    res = client.delete(f"/transactions/{tx_id}", headers=headers_b)
+    assert res.status_code == 404
+    assert len(client.get("/transactions", headers=headers_a).json()) == 1
+
+
+def test_cannot_update_another_users_transaction():
+    headers_a = get_auth_headers("upd_owner")
+    headers_b = get_auth_headers("upd_intruder")
+    cat_a, tx_id = make_category_and_transaction(headers_a)
+    cat_b = client.post("/categories", json={
+        "name": "Mine", "type": "expense"
+    }, headers=headers_b).json()["id"]
+
+    res = client.put(f"/transactions/{tx_id}", json={
+        "amount": 1,
+        "note": "hacked",
+        "date": "2026-01-01",
+        "category_id": cat_b
+    }, headers=headers_b)
+    assert res.status_code == 404
+
+
+def test_categories_are_per_user():
+    headers_a = get_auth_headers("cat_owner")
+    headers_b = get_auth_headers("cat_other")
+    client.post("/categories", json={
+        "name": "OnlyA", "type": "income"
+    }, headers=headers_a)
+
+    assert len(client.get("/categories", headers=headers_a).json()) == 1
+    assert client.get("/categories", headers=headers_b).json() == []
+
+
+def test_delete_category():
+    headers = get_auth_headers("cat_del_user")
+    cat_id = client.post("/categories", json={
+        "name": "Temp", "type": "expense"
+    }, headers=headers).json()["id"]
+
+    res = client.delete(f"/categories/{cat_id}", headers=headers)
+    assert res.status_code == 200
+    assert client.get("/categories", headers=headers).json() == []
+
+
+def test_cannot_delete_another_users_category():
+    headers_a = get_auth_headers("catdel_owner")
+    headers_b = get_auth_headers("catdel_intruder")
+    cat_id = client.post("/categories", json={
+        "name": "Keep", "type": "expense"
+    }, headers=headers_a).json()["id"]
+
+    res = client.delete(f"/categories/{cat_id}", headers=headers_b)
+    assert res.status_code == 404
+
+
+def test_spending_chart_returns_png():
+    headers = get_auth_headers("chart_user")
+    make_category_and_transaction(headers)
+
+    res = client.get("/analytics/spending-chart", headers=headers)
+    assert res.status_code == 200
+    assert res.headers["content-type"] == "image/png"
+    assert res.content.startswith(b"\x89PNG")
+
+
+def test_spending_chart_requires_transactions():
+    headers = get_auth_headers("chart_empty")
+    res = client.get("/analytics/spending-chart", headers=headers)
+    assert res.status_code == 404
