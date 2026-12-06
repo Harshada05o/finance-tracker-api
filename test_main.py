@@ -121,3 +121,60 @@ def test_full_transaction_flow():
     summary_res = client.get("/summary", headers=headers)
     assert summary_res.status_code == 200
     assert summary_res.json()["total_expense"] == 500
+
+def get_auth_headers(username):
+    client.post("/signup", json={
+        "username": username,
+        "email": f"{username}@example.com",
+        "password": "testpass123"
+    })
+    res = client.post("/login", data={
+        "username": username,
+        "password": "testpass123"
+    })
+    return {"Authorization": f"Bearer {res.json()['access_token']}"}
+
+
+def test_cannot_create_transaction_with_another_users_category():
+    headers_a = get_auth_headers("owner_a")
+    headers_b = get_auth_headers("intruder_b")
+
+    cat = client.post("/categories", json={
+        "name": "Private", "type": "expense"
+    }, headers=headers_a)
+    category_id = cat.json()["id"]
+
+    res = client.post("/transactions", json={
+        "amount": 100,
+        "note": "sneaky",
+        "date": "2026-01-01",
+        "category_id": category_id
+    }, headers=headers_b)
+    assert res.status_code == 400
+
+
+def test_cannot_update_transaction_to_another_users_category():
+    headers_a = get_auth_headers("owner_c")
+    headers_b = get_auth_headers("intruder_d")
+
+    cat_a = client.post("/categories", json={
+        "name": "A category", "type": "expense"
+    }, headers=headers_a).json()["id"]
+    cat_b = client.post("/categories", json={
+        "name": "B category", "type": "expense"
+    }, headers=headers_b).json()["id"]
+
+    tx = client.post("/transactions", json={
+        "amount": 50,
+        "note": "mine",
+        "date": "2026-01-01",
+        "category_id": cat_b
+    }, headers=headers_b).json()["id"]
+
+    res = client.put(f"/transactions/{tx}", json={
+        "amount": 50,
+        "note": "mine",
+        "date": "2026-01-01",
+        "category_id": cat_a
+    }, headers=headers_b)
+    assert res.status_code == 400

@@ -86,8 +86,9 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
 
 @app.post("/transactions", response_model=schemas.TransactionOut)
 def create_transaction(transaction: schemas.TransactionCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+    if crud.get_category(db, transaction.category_id, current_user.id) is None:
+        raise HTTPException(status_code=400, detail="Invalid category")
     return crud.create_transaction(db, transaction, user_id=current_user.id)
-
 
 @app.get("/transactions", response_model=list[schemas.TransactionOut])
 def list_transactions(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
@@ -95,6 +96,8 @@ def list_transactions(db: Session = Depends(get_db), current_user: models.User =
 
 @app.put("/transactions/{transaction_id}", response_model=schemas.TransactionOut)
 def update_transaction(transaction_id: int, transaction: schemas.TransactionCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+    if crud.get_category(db, transaction.category_id, current_user.id) is None:
+        raise HTTPException(status_code=400, detail="Invalid category")
     updated = crud.update_transaction(db, transaction_id, transaction, user_id=current_user.id)
     if not updated:
         raise HTTPException(status_code=404, detail="Transaction not found")
