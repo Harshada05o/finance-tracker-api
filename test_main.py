@@ -201,3 +201,29 @@ def test_non_positive_amount_rejected():
             "category_id": cat_id
         }, headers=headers)
         assert res.status_code == 422   
+def test_insights_flags_unusual_expense():
+    headers = get_auth_headers("insight_user")
+    cat_id = client.post("/categories", json={
+        "name": "Food", "type": "expense"
+    }, headers=headers).json()["id"]
+
+    for amount in [100] * 9 + [10000]:
+        client.post("/transactions", json={
+            "amount": amount,
+            "note": "test",
+            "date": "2026-01-01",
+            "category_id": cat_id
+        }, headers=headers)
+
+    res = client.get("/analytics/insights", headers=headers)
+    assert res.status_code == 200
+    data = res.json()
+    assert data["expense_count"] == 10
+    assert data["largest_expense"]["amount"] == 10000
+    assert len(data["unusual_expenses"]) == 1
+
+
+def test_insights_requires_expenses():
+    headers = get_auth_headers("insight_empty")
+    res = client.get("/analytics/insights", headers=headers)
+    assert res.status_code == 404

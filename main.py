@@ -163,3 +163,44 @@ def spending_chart(db: Session = Depends(get_db), current_user: models.User = De
     buf.seek(0)
 
     return StreamingResponse(buf, media_type="image/png")
+
+@app.get("/analytics/insights")
+def spending_insights(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+    transactions = crud.get_transactions(db, user_id=current_user.id)
+    expenses = [t for t in transactions if t.category.type == "expense"]
+
+    if not expenses:
+        raise HTTPException(status_code=404, detail="No expense data found")
+
+    amounts = np.array([float(t.amount) for t in expenses])
+    mean = float(np.mean(amounts))
+    std = float(np.std(amounts))
+
+    unusual = []
+    if std > 0:
+        z_scores = (amounts - mean) / std
+        for index in np.where(z_scores > 2)[0]:
+            t = expenses[int(index)]
+            unusual.append({
+                "id": t.id,
+                "note": t.note,
+                "category": t.category.name,
+                "amount": float(t.amount),
+                "z_score": round(float(z_scores[index]), 2),
+            })
+
+    largest = expenses[int(np.argmax(amounts))]
+
+    return {
+        "expense_count": int(amounts.size),
+        "average": round(mean, 2),
+        "median": round(float(np.median(amounts)), 2),
+        "std_deviation": round(std, 2),
+        "largest_expense": {
+            "id": largest.id,
+            "note": largest.note,
+            "category": largest.category.name,
+            "amount": float(largest.amount),
+        },
+        "unusual_expenses": unusual,
+    }
