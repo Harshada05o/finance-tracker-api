@@ -348,3 +348,29 @@ def test_cannot_delete_category_with_transactions():
     res = client.delete(f"/categories/{cat_id}", headers=headers)
     assert res.status_code == 409
     assert len(client.get("/categories", headers=headers).json()) == 1
+
+
+def test_duplicate_category_name_rejected():
+    headers = get_auth_headers("dup_user")
+    first = client.post("/categories", json={
+        "name": "Food", "type": "expense"
+    }, headers=headers)
+    assert first.status_code == 200
+
+    second = client.post("/categories", json={
+        "name": "food", "type": "expense"
+    }, headers=headers)
+    assert second.status_code == 409
+
+
+def test_same_category_name_allowed_for_different_users():
+    headers_a = get_auth_headers("dup_a")
+    headers_b = get_auth_headers("dup_b")
+    res_a = client.post("/categories", json={
+        "name": "Food", "type": "expense"
+    }, headers=headers_a)
+    res_b = client.post("/categories", json={
+        "name": "Food", "type": "expense"
+    }, headers=headers_b)
+    assert res_a.status_code == 200
+    assert res_b.status_code == 200

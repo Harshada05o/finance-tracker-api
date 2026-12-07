@@ -116,8 +116,9 @@ def get_summary(db: Session = Depends(get_db), current_user: models.User = Depen
 
 @app.post("/categories", response_model=schemas.CategoryOut)
 def create_category(category: schemas.CategoryCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+    if crud.get_category_by_name(db, category.name, current_user.id):
+        raise HTTPException(status_code=409, detail="Category already exists")
     return crud.create_category(db, category, user_id=current_user.id)
-
 
 @app.get("/categories", response_model=list[schemas.CategoryOut])
 def list_categories(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):

@@ -85,6 +85,12 @@ def category_has_transactions(db: Session, category_id: int):
         models.Transaction.category_id == category_id
     ).first() is not None
 
+def get_category_by_name(db: Session, name: str, user_id: int):
+    return db.query(models.Category).filter(
+        models.Category.user_id == user_id,
+        func.lower(models.Category.name) == name.strip().lower()
+    ).first()
+
 def delete_category(db: Session, category_id: int, user_id: int):
     category = db.query(models.Category).filter(
         models.Category.id == category_id,

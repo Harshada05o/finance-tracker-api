@@ -507,7 +507,10 @@ async function addTransaction() {
       headers: { "Content-Type": "application/json", ...authHeaders() },
       body: JSON.stringify({ name, type })
     });
-    if (!res.ok) throw new Error("Could not add category");
+        if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(typeof data.detail === "string" ? data.detail : "Could not add category");
+    }
     document.getElementById("cat-name").value = "";
     await refreshAll();
   } catch (err) {
