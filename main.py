@@ -125,10 +125,15 @@ def list_categories(db: Session = Depends(get_db), current_user: models.User = D
 
 @app.delete("/categories/{category_id}")
 def delete_category(category_id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
-    success = crud.delete_category(db, category_id, user_id=current_user.id)
-    if not success:
+    category = crud.get_category(db, category_id, current_user.id)
+    if category is None:
         raise HTTPException(status_code=404, detail="Category not found")
+    if crud.category_has_transactions(db, category_id):
+        raise HTTPException(status_code=409, detail="Category has transactions and cannot be deleted")
+    crud.delete_category(db, category_id, user_id=current_user.id)
     return {"message": "Category deleted"}
+
+
 
 @app.get("/analytics/spending-chart")
 def spending_chart(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):

@@ -339,3 +339,12 @@ def test_spending_chart_requires_transactions():
     headers = get_auth_headers("chart_empty")
     res = client.get("/analytics/spending-chart", headers=headers)
     assert res.status_code == 404
+
+
+def test_cannot_delete_category_with_transactions():
+    headers = get_auth_headers("cat_in_use")
+    cat_id, tx_id = make_category_and_transaction(headers)
+
+    res = client.delete(f"/categories/{cat_id}", headers=headers)
+    assert res.status_code == 409
+    assert len(client.get("/categories", headers=headers).json()) == 1
